@@ -56,7 +56,8 @@ p{margin:0 0 10px;max-width:70ch}
 <div class="voos" role="group" aria-label="Voos">
   <button data-v="lote" aria-pressed="true">Lote (86 fotos)</button>
   <button data-v="corredor" aria-pressed="false">Corredor (até o cruzeiro)</button>
-  <button data-v="junto" aria-pressed="false">Os dois juntos</button>
+  <button data-v="vila" aria-pressed="false">Vila da Pedra Branca</button>
+  <button data-v="tudo" aria-pressed="false">Tudo junto</button>
   <button data-v="cruzeiro" aria-pressed="false">Cruzeiro de perto</button>
 </div>
 <main>
@@ -77,6 +78,7 @@ p{margin:0 0 10px;max-width:70ch}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 {
   const VOOS={
     lote:{glb:'modelo.glb',orto:'tiles/lote',mb:24,sub:'Voo em grade do DroneDeploy a 60 m, 26/12/2026 às 17h, sem escala real ainda',
@@ -85,9 +87,12 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
     corredor:{glb:'corredor3.glb',orto:'tiles/corredor',mb:21,cruz:[245.4,218.0,-410.0],sub:'Voo em corredor do DroneDeploy com altitude adaptativa, 27/12/2026 às 14h25, sem escala real ainda',
       facts:[['91 de 92','fotos encaixadas no modelo'],['≈ 618 mil','triângulos na malha'],['≈ 17 ha','área do ortomosaico']],
       nota:'O voo subiu do pasto de baixo até o cruzeiro, a parte mais alta, e voltou por outro caminho passando pelas casas. A pasta tem 175 fotos; usei 92 delas, espaçadas para cobrir a ida e a volta inteiras, e 91 encaixaram. Nas bordas da faixa e embaixo das copas grandes ainda faltam pedaços. A vista de cima está com o norte para cima.'},
-    junto:{glb:'junto.glb',orto:'tiles/junto',mb:32,cruz:[244.7,232.7,-408.8],sub:'Voo em grade de 26/12 e voo em corredor de 27/12 processados juntos, sem escala real ainda',
-      facts:[['177 de 178','fotos encaixadas no modelo'],['≈ 797 mil','triângulos na malha'],['≈ 17,6 ha','área do ortomosaico']],
-      nota:'As fotos dos dois dias encaixaram num modelo só, porque o lote fica dentro do caminho do corredor e os dois voos passaram ali na mesma altura. A área do lote ficou mais larga e mais detalhada que no corredor sozinho. Na borda esquerda do lote aparece uma faixa acinzentada e borrada: ela vem das fotos inclinadas e da luz diferente entre os dois dias. A vista de cima está com o norte para cima.'},
+    vila:{glb:'vila.glb',orto:'tiles/vila',mb:27,sub:'Voo de 28/12/2026 por volta das 18h sobre a Vila da Pedra Branca, sem escala real ainda',
+      facts:[['242 de 242','fotos encaixadas no modelo'],['≈ 641 mil','triângulos na malha'],['≈ 20 ha','área do ortomosaico']],
+      nota:'O voo teve 256 fotos, das 18h06 às 18h16. Baixei 245; as 11 últimas mostram só pasto tremido e ficaram de fora, assim como duas fotos do chão e uma muito borrada. As 242 que sobraram encaixaram todas num modelo só. As fotos do fim do voo já estavam escurecendo e tremidas, então a borda oeste, de pasto, ficou com menos detalhe. Para a textura caber na memória da máquina, usei as fotos em 60% do tamanho.'},
+    tudo:{glb:['tudo_j.glb','tudo_v.glb'],orto:'tiles/tudo',mb:56,cruz:[418.3,232.7,-408.8],sub:'Lote, corredor e Vila da Pedra Branca num mapa só, sem escala real ainda',
+      facts:[['3','voos juntos'],['≈ 1,4 milhão','triângulos na malha'],['≈ 35 ha','área do ortomosaico']],
+      nota:'Juntei o modelo do lote com o corredor e o modelo da Vila, posicionados pelo GPS das fotos, porque refazer tudo num processamento só levaria muitas horas. Onde os voos se sobrepõem, perto da chácara, pode aparecer um degrau ou duas camadas misturadas. No ortomosaico, a parte do lote e do corredor fica por cima da Vila.'},
     cruzeiro:{glb:'cruzeiro.glb',orto:'tiles/corredor',mb:6,cruz:[0.3,37.3,1.3],perto:true,sub:'Recorte de uns 110 m em volta do cruzeiro, do voo em corredor de 27/12/2026, com textura mais nítida',
       facts:[['≈ 1,2 ha','área do recorte'],['≈ 31 mil','triângulos na malha'],['≈ 5 cm','detalhe da textura']],
       nota:'Este recorte mostra só a ponta do corredor, com a textura em resolução bem maior que a do modelo inteiro. O cruzeiro em si é pequeno para a malha, então ele aparece como desenho no chão e não como uma cruz em pé. A vista de cima deste botão é a do corredor inteiro.'}
@@ -117,11 +122,15 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
   const loadVoo=v=>{
     if(cache[v]){place(v);return}
     msg('Carregando o modelo ('+VOOS[v].mb+' MB)…');
-    new GLTFLoader().load(VOOS[v].glb,g=>{
+    const files=[].concat(VOOS[v].glb), grp=new THREE.Group(), prog=files.map(()=>[0,0]); let left=files.length, fail=false;
+    const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    files.forEach((f,i)=>ld.load(f,g=>{
       g.scene.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new THREE.MeshBasicMaterial({map:m.map,side:THREE.DoubleSide})}});
-      g.scene.userData.voo=v; scene.add(g.scene); cache[v]=g.scene; if(cur===v)place(v); else g.scene.visible=false;
-    },e=>{if(cur!==v)return;msg(e.total?'Carregando o modelo… '+Math.round(e.loaded/e.total*100)+'%':'Carregando o modelo… '+(e.loaded/1048576).toFixed(1)+' MB')},
-    ()=>{if(cur===v)msg('Não consegui carregar o modelo.')});
+      grp.add(g.scene); if(--left)return;
+      grp.userData.voo=v; scene.add(grp); cache[v]=grp; if(cur===v)place(v); else grp.visible=false;
+    },e=>{if(cur!==v)return; prog[i]=[e.loaded,e.total||0]; const L=prog.reduce((a,b)=>a+b[0],0), T=prog.reduce((a,b)=>a+b[1],0);
+      msg(T&&prog.every(x=>x[1])?'Carregando o modelo… '+Math.round(L/T*100)+'%':'Carregando o modelo… '+(L/1048576).toFixed(1)+' MB')},
+    ()=>{if(!fail&&cur===v){fail=true;msg('Não consegui carregar o modelo.')}}));
   };
   const pick=v=>{cur=v; const d=VOOS[v];
     document.querySelectorAll('.voos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
