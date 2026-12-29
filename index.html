@@ -81,19 +81,19 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 {
   const VOOS={
-    lote:{glb:'modelo.glb',orto:'tiles/lote',mb:24,sub:'Voo em grade do DroneDeploy a 60 m, 26/12/2026 às 17h, sem escala real ainda',
+    lote:{glb:'modelo.glb',orto:'t1k/lote',mb:24,sub:'Voo em grade do DroneDeploy a 60 m, 26/12/2026 às 17h, sem escala real ainda',
       facts:[['86 de 86','fotos encaixadas no modelo'],['≈ 418 mil','triângulos na malha'],['≈ 3,9 ha','área do ortomosaico']],
       nota:'Foram 61 fotos tiradas de cima e 25 inclinadas, todas do mesmo voo. Embaixo das copas grandes o chão continua sem dados, porque nenhuma foto enxerga ali. A faixa de baixo do ortomosaico, na borda do voo, ficou borrada porque poucas fotos cobriram aquela parte.'},
-    corredor:{glb:'corredor3.glb',orto:'tiles/corredor',mb:21,cruz:[245.4,218.0,-410.0],sub:'Voo em corredor do DroneDeploy com altitude adaptativa, 27/12/2026 às 14h25, sem escala real ainda',
+    corredor:{glb:'corredor3.glb',orto:'t1k/corredor',mb:21,cruz:[245.4,218.0,-410.0],sub:'Voo em corredor do DroneDeploy com altitude adaptativa, 27/12/2026 às 14h25, sem escala real ainda',
       facts:[['91 de 92','fotos encaixadas no modelo'],['≈ 618 mil','triângulos na malha'],['≈ 17 ha','área do ortomosaico']],
       nota:'O voo subiu do pasto de baixo até o cruzeiro, a parte mais alta, e voltou por outro caminho passando pelas casas. A pasta tem 175 fotos; usei 92 delas, espaçadas para cobrir a ida e a volta inteiras, e 91 encaixaram. Nas bordas da faixa e embaixo das copas grandes ainda faltam pedaços. A vista de cima está com o norte para cima.'},
-    vila:{glb:'vila.glb',orto:'tiles/vila',mb:27,sub:'Voo de 28/12/2026 por volta das 18h sobre a Vila da Pedra Branca, sem escala real ainda',
+    vila:{glb:'vila.glb',orto:'t1k/vila',mb:27,sub:'Voo de 28/12/2026 por volta das 18h sobre a Vila da Pedra Branca, sem escala real ainda',
       facts:[['242 de 242','fotos encaixadas no modelo'],['≈ 641 mil','triângulos na malha'],['≈ 20 ha','área do ortomosaico']],
       nota:'O voo teve 256 fotos, das 18h06 às 18h16. Baixei 245; as 11 últimas mostram só pasto tremido e ficaram de fora, assim como duas fotos do chão e uma muito borrada. As 242 que sobraram encaixaram todas num modelo só. As fotos do fim do voo já estavam escurecendo e tremidas, então a borda oeste, de pasto, ficou com menos detalhe. Para a textura caber na memória da máquina, usei as fotos em 60% do tamanho.'},
-    tudo:{glb:['tudo_j.glb','tudo_v.glb'],orto:'tiles/tudo',mb:56,cruz:[418.3,232.7,-408.8],sub:'Lote, corredor e Vila da Pedra Branca num mapa só, sem escala real ainda',
+    tudo:{glb:['tudo_j.glb','tudo_v.glb'],orto:'t1k/tudo',mb:56,cruz:[417.0,232.7,-408.8],sub:'Lote, corredor e Vila da Pedra Branca num mapa só, sem escala real ainda',
       facts:[['3','voos juntos'],['≈ 1,4 milhão','triângulos na malha'],['≈ 35 ha','área do ortomosaico']],
-      nota:'Juntei o modelo do lote com o corredor e o modelo da Vila, posicionados pelo GPS das fotos, porque refazer tudo num processamento só levaria muitas horas. Onde os voos se sobrepõem, perto da chácara, pode aparecer um degrau ou duas camadas misturadas. No ortomosaico, a parte do lote e do corredor fica por cima da Vila.'},
-    cruzeiro:{glb:'cruzeiro.glb',orto:'tiles/corredor',mb:6,cruz:[0.3,37.3,1.3],perto:true,sub:'Recorte de uns 110 m em volta do cruzeiro, do voo em corredor de 27/12/2026, com textura mais nítida',
+      nota:'Juntei o modelo do lote com o corredor e o modelo da Vila. Pelo GPS a Vila tinha ficado uns 5 m fora do lugar e 10 m mais alta, então alinhei comparando as duas vistas de cima e as alturas na parte em comum. No ortomosaico a emenda é suave, as cores da Vila foram ajustadas para combinar com os outros voos e a borda borrada do corredor ficou de fora. Onde os voos se sobrepõem ainda pode aparecer uma diferença pequena.'},
+    cruzeiro:{glb:'cruzeiro.glb',orto:'t1k/corredor',mb:6,cruz:[0.3,37.3,1.3],perto:true,sub:'Recorte de uns 110 m em volta do cruzeiro, do voo em corredor de 27/12/2026, com textura mais nítida',
       facts:[['≈ 1,2 ha','área do recorte'],['≈ 31 mil','triângulos na malha'],['≈ 5 cm','detalhe da textura']],
       nota:'Este recorte mostra só a ponta do corredor, com a textura em resolução bem maior que a do modelo inteiro. O cruzeiro em si é pequeno para a malha, então ele aparece como desenho no chão e não como uma cruz em pé. A vista de cima deste botão é a do corredor inteiro.'}
   };
@@ -119,7 +119,11 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
     const d=VOOS[v]; if(d.perto){const t=new THREE.Vector3(...d.cruz);home={pos:t.clone().add(new THREE.Vector3(18,14,22)),tgt:t}}
     $('bcruz').style.display=d.cruz&&!d.perto?'':'none';
     go(home.pos,home.tgt); msg('')};
+  const drop=keep=>{Object.keys(cache).forEach(k=>{if(k===keep)return;const o=cache[k];scene.remove(o);
+      o.traverse(m=>{if(m.isMesh){m.geometry.dispose();const t=m.material.map;if(t)t.dispose();m.material.dispose()}});delete cache[k]});
+    renderer.renderLists.dispose()};
   const loadVoo=v=>{
+    drop(v);
     if(cache[v]){place(v);return}
     msg('Carregando o modelo ('+VOOS[v].mb+' MB)…');
     const files=[].concat(VOOS[v].glb), grp=new THREE.Group(), prog=files.map(()=>[0,0]); let left=files.length, fail=false;
@@ -171,19 +175,19 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
     if(t-lastTap<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<30){focusAt(e.clientX,e.clientY);lastTap=0}else{lastTap=t;tapX=e.clientX;tapY=e.clientY}});
   const step=()=>{if(!anim)return;anim.t=Math.min(1,anim.t+0.08);const k=1-Math.pow(1-anim.t,3);
     cam.position.lerpVectors(anim.p0,anim.p1,k);ctl.target.lerpVectors(anim.t0,anim.t1,k);if(anim.t>=1)anim=null};
-  renderer.setAnimationLoop(()=>{step();ctl.update();renderer.render(scene,cam)});
+  renderer.setAnimationLoop(()=>{if(ortho)return;step();ctl.update();renderer.render(scene,cam)});
 
   // mapa visto de cima em blocos, com pinça, arrasto e toque duplo
   const map=(()=>{
     const cv=$('mapc'), cx=cv.getContext('2d'); let meta=null, dir='', s=1, tx=0, ty=0, fit=1, dirty=true;
-    const imgs=new Map(); let loading=0; const queue=[];
+    const imgs=new Map(); let loading=0; const queue=[]; const BUDGET=20e6;
     const dpr=()=>Math.min(devicePixelRatio||1,2);
     const resize=()=>{const r=vo.getBoundingClientRect();cv.width=Math.max(1,r.width*dpr());cv.height=Math.max(1,r.height*dpr());dirty=true};
     new ResizeObserver(()=>{resize();if(meta&&!s)doFit()}).observe(vo);
     const doFit=()=>{if(!meta)return;const W=cv.width/dpr(),H=cv.height/dpr();fit=Math.min(W/meta.w,H/meta.h)*0.95;s=fit;tx=(W-meta.w*s)/2;ty=(H-meta.h*s)/2;dirty=true};
     const smax=()=>3/dpr()*1.0+1;
     const zoomAt=(f,x,y)=>{const ns=Math.min(Math.max(s*f,fit*0.5),smax());f=ns/s;tx=x-(x-tx)*f;ty=y-(y-ty)*f;s=ns;dirty=true};
-    const pump=()=>{while(loading<6&&queue.length){const k=queue.pop();const o=imgs.get(k);if(!o||o.st)continue;o.st=1;loading++;
+    const pump=()=>{while(loading<4&&queue.length){const k=queue.pop();const o=imgs.get(k);if(!o||o.st)continue;if(performance.now()-o.used>1500){imgs.delete(k);continue}o.st=1;loading++;
       o.im.onload=()=>{o.st=2;loading--;dirty=true;pump()};o.im.onerror=()=>{o.st=3;loading--;pump()};o.im.src=dir+'/'+k+'.jpg'}};
     const want=k=>{if(!meta.set.has(k))return null;let o=imgs.get(k);if(!o){o={im:new Image(),st:0,used:0};imgs.set(k,o);queue.push(k)}o.used=performance.now();return o};
     const draw=()=>{if(!dirty||!meta||vo.style.display==='none')return;dirty=false;const d=dpr();cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0e0e0e';cx.fillRect(0,0,cv.width,cv.height);
@@ -194,7 +198,9 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
         for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=(z===need||z===0)?want(z+'/'+x+'_'+y):imgs.get(z+'/'+x+'_'+y);
           if(o&&o.st===2)cx.drawImage(o.im,tx+x*T*s,ty+y*T*s,o.im.naturalWidth*k*s,o.im.naturalHeight*k*s)}}
       pump();
-      if(imgs.size>30){[...imgs.entries()].filter(([k,o])=>o.st===2&&!k.startsWith('0/')).sort((a,b)=>a[1].used-b[1].used).slice(0,imgs.size-24).forEach(([k])=>imgs.delete(k))}
+      let tpx=0; imgs.forEach(o=>{if(o.st===2)tpx+=o.im.naturalWidth*o.im.naturalHeight});
+      if(tpx>BUDGET){const ev=[...imgs.entries()].filter(([k,o])=>o.st===2&&!k.startsWith('0/')).sort((a,b)=>a[1].used-b[1].used);
+        for(const [k,o] of ev){if(tpx<=BUDGET*0.8)break;if(performance.now()-o.used<50)break;tpx-=o.im.naturalWidth*o.im.naturalHeight;o.im.src='';imgs.delete(k)}}
       // barra de escala
       const mpp=meta.res/s;let m=[1,2,5,10,20,50,100,200,500].find(v=>v/mpp>=60)||1000;const px=m/mpp;
       $('sbar').innerHTML=(m>=1000?(m/1000)+' km':m+' m')+'<i style="width:'+Math.round(px)+'px"></i>'};
@@ -213,11 +219,11 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
     cv.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(Math.exp(-e.deltaY*0.0015),p[0],p[1])},{passive:false});
     const mid=()=>[cv.width/dpr()/2,cv.height/dpr()/2];
     $('mzin').onclick=()=>zoomAt(2,...mid()); $('mzout').onclick=()=>zoomAt(0.5,...mid()); $('mfit').onclick=doFit;
-    return {open:async d=>{if(d===dir&&meta){dirty=true;return}dir=d;meta=null;imgs.clear();queue.length=0;resize();
+    return {free:()=>{imgs.forEach(o=>{o.im.src=''});imgs.clear();queue.length=0;dir='';meta=null},open:async d=>{if(d===dir&&meta){dirty=true;return}dir=d;meta=null;imgs.clear();queue.length=0;resize();
       try{const m=await (await fetch(d+'/meta.json')).json();if(dir!==d)return;m.set=new Set(m.tiles);meta=m;doFit()}catch(e){}}};
   })();
   const show=o=>{ortho=o;vo.style.display=o?'block':'none';box.style.display=o?'none':'block';b3.setAttribute('aria-pressed',!o);bo.setAttribute('aria-pressed',o);
-    if(o)map.open(VOOS[cur].orto); else {size();loadVoo(cur)}};
+    if(o){drop(null);map.open(VOOS[cur].orto)} else {map.free();size();loadVoo(cur)}};
   b3.onclick=()=>show(false); bo.onclick=()=>show(true);
   document.querySelectorAll('.voos button').forEach(b=>b.onclick=()=>pick(b.dataset.v));
   let start='lote'; try{const s=localStorage.getItem('voo');if(VOOS[s])start=s}catch(e){}
