@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terreno do Tuti em 3D</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#0e0e0e,#f2f2f2);--panel:light-dark(#fff,#0e0e0e);--line:light-dark(#9aa3ab,#3a4046);--red:#e8251a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+header{padding:14px 16px 10px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between;border-top:6px solid var(--red)}
+h1{font:600 clamp(26px,6vw,40px)/1.05 "Inter Tight","Inter",system-ui,sans-serif;margin:0}
+.sub{font-size:14px;opacity:.8;margin:4px 0 0}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+.voos{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.voos button{font:600 14px "Inter",sans-serif;min-height:44px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--ink);cursor:pointer;opacity:.7}
+.voos button[aria-pressed=true]{border-bottom-color:var(--red);opacity:1}
+nav button{font:600 15px "Inter",sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{flex:1;position:relative;min-height:62vh;background:#0e0e0e}
+#v3d,#vorto{position:absolute;inset:0}
+#vorto{display:none;background:#0e0e0e}
+#mapc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.scale{position:absolute;left:10px;top:10px;font-size:12px;color:#f2f2f2;background:rgba(14,14,14,.7);padding:4px 8px}
+.scale i{display:block;height:4px;border:2px solid #f2f2f2;border-top:0;margin-top:3px}
+.tools button[aria-pressed=true]{background:#e8251a}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#f2f2f2;font-size:15px;text-align:center;padding:20px;pointer-events:none}
+.tools{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.tools button{min-width:44px;min-height:44px;font:600 14px "Inter",sans-serif;padding:0 12px;border:0;background:rgba(14,14,14,.78);color:#f2f2f2;cursor:pointer}
+.hint{position:absolute;left:10px;bottom:10px;font-size:13px;color:#d5dbe0;background:rgba(14,14,14,.7);padding:6px 10px;max-width:60%}
+section{padding:16px;max-width:1240px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px 20px;margin:0 0 14px}
+.facts div{border-top:3px solid var(--ink);padding-top:6px}
+.facts b{display:block;font:600 28px/1.1 "Inter Tight",sans-serif}
+.facts span{font-size:13px;opacity:.8}
+p{margin:0 0 10px;max-width:70ch}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Terreno do Tuti em 3D</h1>
+    <p class="sub" id="sub"></p>
+  </div>
+  <nav aria-label="Vistas">
+    <button id="b3d" aria-pressed="true">Modelo 3D</button>
+    <button id="borto" aria-pressed="false">Vista de cima</button>
+  </nav>
+</header>
+<div class="voos" role="group" aria-label="Voos" hidden><button data-v="tuti" aria-pressed="true">Casa do Tuti</button></div>
+<main>
+  <div id="v3d">
+    <div id="load">Carregando o modelo…</div>
+    <div class="hint" id="hint3">Um dedo gira. Pinça aproxima o que está no meio da tela. Toque duplo leva o ponto tocado para o meio.</div>
+    <div class="tools"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="mode" aria-pressed="false" title="Um dedo arrasta em vez de girar">Arrastar</button><button id="bcruz" style="display:none">Cruzeiro</button><button id="top" title="Ver de cima">Topo</button><button id="reset" title="Voltar à vista inicial">Início</button></div>
+  </div>
+  <div id="vorto"><canvas id="mapc" aria-label="Ortomosaico visto de cima, com zoom"></canvas><div class="scale" id="sbar"></div><div class="hint">Pinça ou toque duplo aproxima, um dedo arrasta</div><div class="tools"><button id="mzin" aria-label="Aproximar">+</button><button id="mzout" aria-label="Afastar">−</button><button id="mfit">Ajustar</button></div></div>
+</main>
+<section>
+  <div class="facts" id="facts"></div>
+  <p>As medidas vêm do modelo feito com as fotos do drone, sem medição em campo, então são aproximadas.</p>
+  <p id="nota"></p>
+  <h2 style="font-size:18px;margin:18px 0 10px">Medidas da vala</h2>
+  <figure style="margin:0 0 14px"><img src="vala/1-mapa-profundidade-vala.jpg" alt="Mapa visto de cima com a vala colorida pela profundidade e a distância até a casa" loading="lazy" style="width:100%;max-width:1100px;height:auto;border-radius:8px;display:block"></figure><figure style="margin:0 0 14px"><img src="vala/2-profundidade-ao-longo.jpg" alt="Gráfico da profundidade da vala ao longo do comprimento" loading="lazy" style="width:100%;max-width:1100px;height:auto;border-radius:8px;display:block"></figure><figure style="margin:0 0 14px"><img src="vala/3-cortes-vala-e-casa.jpg" alt="Cortes de lado a lado da vala, no trecho mais fundo e ao lado da casa" loading="lazy" style="width:100%;max-width:1100px;height:auto;border-radius:8px;display:block"></figure><figure style="margin:0 0 14px"><img src="vala/4-vista-3d.jpg" alt="Vista 3D da vala e da casa" loading="lazy" style="width:100%;max-width:1100px;height:auto;border-radius:8px;display:block"></figure>
+</section>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+{
+  const VOOS={
+    lote:{glb:'modelo.glb',orto:'tiles/lote',mb:24,sub:'Voo em grade do DroneDeploy a 60 m, 26/12/2026 às 17h, sem escala real ainda',
+      facts:[['86 de 86','fotos encaixadas no modelo'],['≈ 418 mil','triângulos na malha'],['≈ 3,9 ha','área do ortomosaico']],
+      nota:'Foram 61 fotos tiradas de cima e 25 inclinadas, todas do mesmo voo. Embaixo das copas grandes o chão continua sem dados, porque nenhuma foto enxerga ali. A faixa de baixo do ortomosaico, na borda do voo, ficou borrada porque poucas fotos cobriram aquela parte.'},
+    corredor:{glb:'corredor3.glb',orto:'tiles/corredor',mb:21,cruz:[245.4,218.0,-410.0],sub:'Voo em corredor do DroneDeploy com altitude adaptativa, 27/12/2026 às 14h25, sem escala real ainda',
+      facts:[['91 de 92','fotos encaixadas no modelo'],['≈ 618 mil','triângulos na malha'],['≈ 17 ha','área do ortomosaico']],
+      nota:'O voo subiu do pasto de baixo até o cruzeiro, a parte mais alta, e voltou por outro caminho passando pelas casas. A pasta tem 175 fotos; usei 92 delas, espaçadas para cobrir a ida e a volta inteiras, e 91 encaixaram. Nas bordas da faixa e embaixo das copas grandes ainda faltam pedaços. A vista de cima está com o norte para cima.'},
+    vila:{glb:'vila.glb',orto:'tiles/vila',mb:27,sub:'Voo de 28/12/2026 por volta das 18h sobre a Vila da Pedra Branca, sem escala real ainda',
+      facts:[['242 de 242','fotos encaixadas no modelo'],['≈ 641 mil','triângulos na malha'],['≈ 20 ha','área do ortomosaico']],
+      nota:'O voo teve 256 fotos, das 18h06 às 18h16. Baixei 245; as 11 últimas mostram só pasto tremido e ficaram de fora, assim como duas fotos do chão e uma muito borrada. As 242 que sobraram encaixaram todas num modelo só. As fotos do fim do voo já estavam escurecendo e tremidas, então a borda oeste, de pasto, ficou com menos detalhe. Para a textura caber na memória da máquina, usei as fotos em 60% do tamanho.'},
+    tuti:{glb:'tuti.glb',orto:'tiles/tuti',mb:20,sub:'Voo de drone de 29/12/2026 sobre a casa do Tuti e a vala de erosão',
+      facts:[['147 de 147','fotos encaixadas no modelo'],['≈ 582 mil','triângulos na malha'],['≈ 6,3 ha','área do ortomosaico']],
+      nota:'Modelo feito com 147 fotos de drone tiradas em 29/12/2026, perto do meio-dia. A vala de erosão tem uns 210 m de comprimento, uns 5 m de profundidade na maior parte e chega a uns 8 m no trecho mais fundo. No ponto mais perto, a casa fica a uns 14 m do meio da vala, e o chão da casa fica de 6 a 8 m abaixo do fundo dela. O botão Vista de cima mostra o mapa visto de cima, com zoom.'},
+    tudo:{glb:['tudo_j.glb','tudo_v.glb','tuti.glb'],orto:'tiles/tudo',mb:74,cruz:[417.0,232.7,-408.8],sub:'Lote, corredor, Vila da Pedra Branca e casa do Tuti num mapa só, sem escala real ainda',
+      facts:[['4','voos juntos'],['≈ 1,9 milhão','triângulos na malha'],['≈ 35 ha','área do ortomosaico']],
+      nota:'Juntei o modelo do lote com o corredor, a Vila e a casa do Tuti. Pelo GPS a Vila tinha ficado uns 5 m fora do lugar e 10 m mais alta, então alinhei comparando as vistas de cima e as alturas na parte em comum. O voo da casa do Tuti cobre a parte oeste da Vila com mais detalhe, então ali ele substitui a Vila. Entre os dois havia uma inclinação de uns 3 graus, que corrigi para eles se encontrarem sem degrau. No ortomosaico as emendas são suaves e as cores foram ajustadas para combinar. Onde os voos se sobrepõem ainda pode aparecer uma diferença pequena.'},
+    cruzeiro:{glb:'cruzeiro.glb',orto:'tiles/corredor',mb:6,cruz:[0.3,37.3,1.3],perto:true,sub:'Recorte de uns 110 m em volta do cruzeiro, do voo em corredor de 27/12/2026, com textura mais nítida',
+      facts:[['≈ 1,2 ha','área do recorte'],['≈ 31 mil','triângulos na malha'],['≈ 5 cm','detalhe da textura']],
+      nota:'Este recorte mostra só a ponta do corredor, com a textura em resolução bem maior que a do modelo inteiro. O cruzeiro em si é pequeno para a malha, então ele aparece como desenho no chão e não como uma cruz em pé. A vista de cima deste botão é a do corredor inteiro.'}
+  };
+  const $=i=>document.getElementById(i);
+  const box=$('v3d'), vo=$('vorto'), b3=$('b3d'), bo=$('borto');
+  const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  box.prepend(renderer.domElement);
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0e0e0e);
+  const cam=new THREE.PerspectiveCamera(50,1,0.05,4000);
+  const ctl=new OrbitControls(cam,renderer.domElement);
+  ctl.enableDamping=true; ctl.maxPolarAngle=Math.PI*0.495; ctl.screenSpacePanning=true; ctl.zoomToCursor=true; ctl.minDistance=0.3; ctl.zoomSpeed=1.3;
+  scene.add(new THREE.AmbientLight(0xffffff,3));
+  const cache={}; let cur=null, home=null, ortho=false;
+  const size=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  const ro=new ResizeObserver(size); ro.observe(box); size();
+  const go=(pos,tgt)=>{cam.position.copy(pos);ctl.target.copy(tgt);ctl.update()};
+  const msg=t=>{let l=$('load');if(!l){l=document.createElement('div');l.id='load';box.append(l)}l.textContent=t;l.style.display=t?'grid':'none'};
+  const place=v=>{const o=cache[v];scene.children.filter(c=>c.userData.voo).forEach(c=>c.visible=c.userData.voo===v);
+    const b=new THREE.Box3().setFromObject(o), c=b.getCenter(new THREE.Vector3()), s=b.getSize(new THREE.Vector3()), r=Math.max(s.x,s.z);
+    home={pos:new THREE.Vector3(c.x+r*0.15,c.y+r*0.75,c.z+r*0.95),tgt:c.clone()}; ctl.maxDistance=r*2.5;
+    const d=VOOS[v]; if(d.perto){const t=new THREE.Vector3(...d.cruz);home={pos:t.clone().add(new THREE.Vector3(18,14,22)),tgt:t}}
+    $('bcruz').style.display=d.cruz&&!d.perto?'':'none';
+    go(home.pos,home.tgt); msg('')};
+  const drop=keep=>{Object.keys(cache).forEach(k=>{if(k===keep)return;const o=cache[k];scene.remove(o);
+      o.traverse(m=>{if(m.isMesh){m.geometry.dispose();const t=m.material.map;if(t)t.dispose();m.material.dispose()}});delete cache[k]});
+    renderer.renderLists.dispose()};
+  const loadVoo=v=>{
+    drop(v);
+    if(cache[v]){place(v);return}
+    msg('Carregando o modelo ('+VOOS[v].mb+' MB)…');
+    const files=[].concat(VOOS[v].glb), grp=new THREE.Group(), prog=files.map(()=>[0,0]); let left=files.length, fail=false;
+    const ld=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    files.forEach((f,i)=>ld.load(f,g=>{
+      g.scene.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new THREE.MeshBasicMaterial({map:m.map,side:THREE.DoubleSide})}});
+      grp.add(g.scene); if(--left)return;
+      grp.userData.voo=v; scene.add(grp); cache[v]=grp; if(cur===v)place(v); else grp.visible=false;
+    },e=>{if(cur!==v)return; prog[i]=[e.loaded,e.total||0]; const L=prog.reduce((a,b)=>a+b[0],0), T=prog.reduce((a,b)=>a+b[1],0);
+      msg(T&&prog.every(x=>x[1])?'Carregando o modelo… '+Math.round(L/T*100)+'%':'Carregando o modelo… '+(L/1048576).toFixed(1)+' MB')},
+    ()=>{if(!fail&&cur===v){fail=true;msg('Não consegui carregar o modelo.')}}));
+  };
+  const pick=v=>{cur=v; const d=VOOS[v];
+    document.querySelectorAll('.voos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+    $('sub').textContent=d.sub; $('nota').textContent=d.nota;
+    $('facts').innerHTML=''; d.facts.forEach(([a,b])=>{const e=document.createElement('div'),x=document.createElement('b'),y=document.createElement('span');x.textContent=a;y.textContent=b;e.append(x,y);$('facts').append(e)});
+    if(ortho)map.open(d.orto);
+    if(!ortho)loadVoo(v);
+    
+  };
+  $('reset').onclick=()=>home&&go(home.pos,home.tgt);
+  $('top').onclick=()=>{if(!home)return;const d=home.pos.distanceTo(home.tgt);go(new THREE.Vector3(home.tgt.x,home.tgt.y+d,home.tgt.z+0.01),home.tgt)};
+
+  // aproximar/afastar pelos botões, mantendo o alvo
+  let anim=null;
+  const fly=(pos,tgt)=>{anim={p0:cam.position.clone(),t0:ctl.target.clone(),p1:pos,t1:tgt,t:0}};
+  const dolly=f=>{const d=cam.position.clone().sub(ctl.target);const n=Math.min(Math.max(d.length()*f,ctl.minDistance),ctl.maxDistance);fly(ctl.target.clone().add(d.setLength(n)),ctl.target.clone())};
+  $('zin').onclick=()=>dolly(0.5); $('zout').onclick=()=>dolly(2);
+  // modo arrastar: um dedo move o modelo, dois dedos giram e aproximam
+  let panMode=false;
+  $('mode').onclick=()=>{panMode=!panMode;$('mode').setAttribute('aria-pressed',panMode);
+    ctl.touches.ONE=panMode?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE; ctl.touches.TWO=panMode?THREE.TOUCH.DOLLY_ROTATE:THREE.TOUCH.DOLLY_PAN;
+    ctl.mouseButtons.LEFT=panMode?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE; ctl.mouseButtons.RIGHT=panMode?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN;
+    $('hint3').textContent=panMode?'Um dedo arrasta. Dois dedos giram e aproximam. Toque duplo leva o ponto tocado para o meio.':'Um dedo gira. Pinça aproxima o que está no meio da tela. Toque duplo leva o ponto tocado para o meio.'};
+  // toque duplo: centraliza e aproxima no ponto tocado
+  const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
+  const focusAt=(x,y)=>{const r=renderer.domElement.getBoundingClientRect();ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);
+    ray.setFromCamera(ndc,cam);const objs=cur&&cache[cur]?[cache[cur]]:[];const h=ray.intersectObjects(objs,true)[0];if(!h)return;
+    const d=cam.position.clone().sub(ctl.target);const n=Math.max(d.length()*0.4,ctl.minDistance*2);fly(h.point.clone().add(d.setLength(n)),h.point.clone())};
+  // depois de cada gesto, o ponto de giro passa para o chão no meio da tela; assim a pinça sempre aproxima do que você está vendo
+  const retarget=()=>{if(anim||!cur||!cache[cur])return;ndc.set(0,0);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects([cache[cur]],true)[0];
+    if(h&&h.distance>0.2)ctl.target.copy(h.point)};
+  let rt=null; ctl.addEventListener('end',()=>{clearTimeout(rt);rt=setTimeout(retarget,120)});
+  $('bcruz').onclick=()=>{const d=VOOS[cur];if(!d.cruz)return;const t=new THREE.Vector3(...d.cruz);fly(t.clone().add(new THREE.Vector3(18,14,22)),t)};
+  let lastTap=0,tapX=0,tapY=0,downAt=0,moved=false,sx=0,sy=0;
+  renderer.domElement.addEventListener('pointerdown',e=>{downAt=performance.now();moved=false;sx=e.clientX;sy=e.clientY;anim=null});
+  renderer.domElement.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>8)moved=true});
+  renderer.domElement.addEventListener('pointerup',e=>{if(moved||performance.now()-downAt>300)return;const t=performance.now();
+    if(t-lastTap<350&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<30){focusAt(e.clientX,e.clientY);lastTap=0}else{lastTap=t;tapX=e.clientX;tapY=e.clientY}});
+  const step=()=>{if(!anim)return;anim.t=Math.min(1,anim.t+0.08);const k=1-Math.pow(1-anim.t,3);
+    cam.position.lerpVectors(anim.p0,anim.p1,k);ctl.target.lerpVectors(anim.t0,anim.t1,k);if(anim.t>=1)anim=null};
+  renderer.setAnimationLoop(()=>{if(ortho)return;step();ctl.update();renderer.render(scene,cam)});
+
+  // mapa visto de cima em blocos, com pinça, arrasto e toque duplo
+  const map=(()=>{
+    const cv=$('mapc'), cx=cv.getContext('2d'); let meta=null, dir='', s=1, tx=0, ty=0, fit=1, dirty=true;
+    const imgs=new Map(); let loading=0; const queue=[]; let BUDGET=20e6;
+    const dpr=()=>Math.min(devicePixelRatio||1,2);
+    const resize=()=>{const r=vo.getBoundingClientRect();cv.width=Math.max(1,r.width*dpr());cv.height=Math.max(1,r.height*dpr());dirty=true};
+    new ResizeObserver(()=>{resize();if(meta&&!s)doFit()}).observe(vo);
+    const doFit=()=>{if(!meta)return;const W=cv.width/dpr(),H=cv.height/dpr();fit=Math.min(W/meta.w,H/meta.h)*0.95;s=fit;tx=(W-meta.w*s)/2;ty=(H-meta.h*s)/2;dirty=true};
+    const smax=()=>3/dpr()*1.0+1;
+    const zoomAt=(f,x,y)=>{const ns=Math.min(Math.max(s*f,fit*0.5),smax());f=ns/s;tx=x-(x-tx)*f;ty=y-(y-ty)*f;s=ns;dirty=true};
+    const pump=()=>{while(loading<4&&queue.length){const k=queue.pop();const o=imgs.get(k);if(!o||o.st)continue;if(performance.now()-o.used>1500){imgs.delete(k);continue}o.st=1;loading++;
+      o.im.onload=()=>{o.st=2;loading--;dirty=true;pump()};o.im.onerror=()=>{o.st=3;loading--;pump()};o.im.src=dir+'/'+k+'.jpg'}};
+    const want=k=>{if(!meta.set.has(k))return null;let o=imgs.get(k);if(!o){o={im:new Image(),st:0,used:0};imgs.set(k,o);queue.push(k)}o.used=performance.now();return o};
+    const draw=()=>{if(!dirty||!meta||vo.style.display==='none')return;dirty=false;const d=dpr();cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#0e0e0e';cx.fillRect(0,0,cv.width,cv.height);
+      cx.setTransform(d,0,0,d,0,0);cx.imageSmoothingQuality='high';
+      const W=cv.width/d,H=cv.height/d, need=Math.min(meta.zmax,Math.max(0,meta.zmax+Math.ceil(Math.log2(s*d))));
+      for(let z=0;z<=need;z++){const k=2**(meta.zmax-z),T=meta.tile*k; // tile size in base px
+        const x0=Math.max(0,Math.floor(-tx/s/T)),x1=Math.floor((W-tx)/s/T),y0=Math.max(0,Math.floor(-ty/s/T)),y1=Math.floor((H-ty)/s/T);
+        for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=(z===need||z===0)?want(z+'/'+x+'_'+y):imgs.get(z+'/'+x+'_'+y);
+          if(o&&o.st===2)cx.drawImage(o.im,tx+x*T*s,ty+y*T*s,o.im.naturalWidth*k*s,o.im.naturalHeight*k*s)}}
+      pump();
+      let tpx=0; imgs.forEach(o=>{if(o.st===2)tpx+=o.im.naturalWidth*o.im.naturalHeight});
+      if(tpx>BUDGET){const ev=[...imgs.entries()].filter(([k,o])=>o.st===2&&!k.startsWith('0/')).sort((a,b)=>a[1].used-b[1].used);
+        for(const [k,o] of ev){if(tpx<=BUDGET*0.8)break;if(performance.now()-o.used<50)break;tpx-=o.im.naturalWidth*o.im.naturalHeight;o.im.src='';imgs.delete(k)}}
+      // barra de escala
+      const mpp=meta.res/s;let m=[1,2,5,10,20,50,100,200,500].find(v=>v/mpp>=60)||1000;const px=m/mpp;
+      $('sbar').innerHTML=(m>=1000?(m/1000)+' km':m+' m')+'<i style="width:'+Math.round(px)+'px"></i>'};
+    (function loop(){draw();requestAnimationFrame(loop)})();
+    // gestos
+    const pts=new Map(); let pinch=null, lastTap=0, tapX=0, tapY=0, downT=0, mv=false;
+    const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+    cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e));downT=performance.now();mv=false;if(pts.size===2)pinch=null});
+    cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pos(e),q=pts.get(e.pointerId);
+      if(pts.size===1){tx+=p[0]-q[0];ty+=p[1]-q[1];if(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])>2)mv=true;dirty=true;pts.set(e.pointerId,p);return}
+      pts.set(e.pointerId,p);mv=true;const [a,b]=[...pts.values()];const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dd=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(pinch){zoomAt(dd/pinch.d,mx,my);tx+=mx-pinch.x;ty+=my-pinch.y}pinch={d:dd,x:mx,y:my}});
+    const up=e=>{pts.delete(e.pointerId);pinch=null;if(pts.size===0&&!mv&&performance.now()-downT<300){const p=pos(e),t=performance.now();
+      if(t-lastTap<350&&Math.hypot(p[0]-tapX,p[1]-tapY)<30){zoomAt(2.5,p[0],p[1]);lastTap=0}else{lastTap=t;tapX=p[0];tapY=p[1]}}};
+    cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=null});
+    cv.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e);zoomAt(Math.exp(-e.deltaY*0.0015),p[0],p[1])},{passive:false});
+    const mid=()=>[cv.width/dpr()/2,cv.height/dpr()/2];
+    $('mzin').onclick=()=>zoomAt(2,...mid()); $('mzout').onclick=()=>zoomAt(0.5,...mid()); $('mfit').onclick=doFit;
+    return {free:()=>{imgs.forEach(o=>{o.im.src=''});imgs.clear();queue.length=0;dir='';meta=null},open:async d=>{if(d===dir&&meta){dirty=true;return}dir=d;meta=null;imgs.clear();queue.length=0;resize();
+      try{const m=await (await fetch(d+'/meta.json')).json();if(dir!==d)return;m.set=new Set(m.tiles);BUDGET=Math.max(20e6,m.tile*m.tile*8);meta=m;doFit()}catch(e){}}};
+  })();
+  const show=o=>{ortho=o;vo.style.display=o?'block':'none';box.style.display=o?'none':'block';b3.setAttribute('aria-pressed',!o);bo.setAttribute('aria-pressed',o);
+    if(o){drop(null);map.open(VOOS[cur].orto)} else {map.free();size();loadVoo(cur)}};
+  b3.onclick=()=>show(false); bo.onclick=()=>show(true);
+  document.querySelectorAll('.voos button').forEach(b=>b.onclick=()=>pick(b.dataset.v));
+  let start='tuti';
+  pick(start);
+}
+</script>
+</body>
+</html>
