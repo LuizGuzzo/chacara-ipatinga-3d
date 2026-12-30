@@ -58,6 +58,7 @@ p{margin:0 0 10px;max-width:70ch}
   <button data-v="corredor" aria-pressed="false">Corredor (até o cruzeiro)</button>
   <button data-v="vila" aria-pressed="false">Vila da Pedra Branca</button>
   <button data-v="tuti" aria-pressed="false">Casa do Tuti</button>
+  <button data-v="norte" aria-pressed="false">Mapeamento norte</button>
   <button data-v="tudo" aria-pressed="false">Tudo junto</button>
   <button data-v="cruzeiro" aria-pressed="false">Cruzeiro de perto</button>
 </div>
@@ -73,6 +74,7 @@ p{margin:0 0 10px;max-width:70ch}
   <div class="facts" id="facts"></div>
   <p>As medidas ainda vêm só do GPS do drone, então o tamanho é aproximado. Com duas ou três distâncias medidas com a trena laser dá para pôr a escala certa.</p>
   <p id="nota"></p>
+  <div id="fig"></div>
 </section>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
@@ -94,6 +96,9 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
     tuti:{glb:'tuti.glb',orto:'tiles/tuti',mb:20,sub:'Voo de 29/12/2026 perto do meio-dia sobre a casa do Tuti e a vala, sem escala real ainda',
       facts:[['147 de 147','fotos encaixadas no modelo'],['≈ 582 mil','triângulos na malha'],['≈ 6,3 ha','área do ortomosaico']],
       nota:'O voo durou das 12h20 às 12h28, com a câmera inclinada e de 50 a 110 m de altura, e as 147 fotos encaixaram todas. A vala aparece com uns 5 m de profundidade na maior parte, até uns 7,5 m no trecho mais fundo, e uns 4,5 m de largura. No voo de 28/12, com a câmera na vertical, a mesma medida deu uns 3,4 m. A diferença vem do jeito de fotografar, porque a câmera inclinada enxerga melhor o fundo, e não de a vala ter crescido em um dia. A terraplenagem ao lado das casas já aparecia no voo de 28/12. Este modelo está na mesma posição do Tudo junto, por isso ficou levemente inclinado.'},
+    norte:{glb:'norte.glb',orto:'tiles/norte',mb:17,img:'img/cobertura-norte.jpg',sub:'Voo de 30/12/2026 perto das 15h30, interrompido quando a bateria acabou, sem escala real ainda',
+      facts:[['31 de 31','fotos aéreas encaixadas'],['≈ 560 mil','triângulos na malha'],['≈ 6 ha','área coberta']],
+      nota:'A bateria acabou no meio do plano, e o drone fez uma passada só, de uns 500 m, de sudeste para noroeste. Essa faixa caiu inteira dentro da área que o voo da Vila de 28/12 já tinha coberto, então ela não acrescenta área nova ao mapa. A imagem abaixo mostra a faixa de hoje em vermelho sobre os voos anteriores. Com uma passada só, o modelo sai um pouco curvado nas pontas, por isso ele não entrou no Tudo junto.'},
     tudo:{glb:['tudo_j.glb','tudo_v.glb','tuti.glb'],orto:'tiles/tudo',mb:74,cruz:[417.0,232.7,-408.8],sub:'Lote, corredor, Vila da Pedra Branca e casa do Tuti num mapa só, sem escala real ainda',
       facts:[['4','voos juntos'],['≈ 1,9 milhão','triângulos na malha'],['≈ 35 ha','área do ortomosaico']],
       nota:'Juntei o modelo do lote com o corredor, a Vila e a casa do Tuti. Pelo GPS a Vila tinha ficado uns 5 m fora do lugar e 10 m mais alta, então alinhei comparando as vistas de cima e as alturas na parte em comum. O voo da casa do Tuti cobre a parte oeste da Vila com mais detalhe, então ali ele substitui a Vila. Entre os dois havia uma inclinação de uns 3 graus, que corrigi para eles se encontrarem sem degrau. No ortomosaico as emendas são suaves e as cores foram ajustadas para combinar. Onde os voos se sobrepõem ainda pode aparecer uma diferença pequena.'},
@@ -142,7 +147,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
   };
   const pick=v=>{cur=v; const d=VOOS[v];
     document.querySelectorAll('.voos button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
-    $('sub').textContent=d.sub; $('nota').textContent=d.nota;
+    $('sub').textContent=d.sub; $('nota').textContent=d.nota; {const fi=$('fig');fi.innerHTML='';if(d.img){const im=document.createElement('img');im.src=d.img;im.alt='Mapa mostrando onde cada voo passou';im.loading='lazy';im.style.cssText='width:100%;max-width:900px;height:auto;border-radius:8px;display:block';fi.append(im)}}
     $('facts').innerHTML=''; d.facts.forEach(([a,b])=>{const e=document.createElement('div'),x=document.createElement('b'),y=document.createElement('span');x.textContent=a;y.textContent=b;e.append(x,y);$('facts').append(e)});
     if(ortho)map.open(d.orto);
     if(!ortho)loadVoo(v);
