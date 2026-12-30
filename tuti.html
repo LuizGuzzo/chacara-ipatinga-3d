@@ -64,7 +64,7 @@ p{margin:0 0 10px;max-width:70ch}
 </main>
 <section>
   <div class="facts" id="facts"></div>
-  <p>As medidas vêm do modelo feito com as fotos do drone, sem medição em campo, então são aproximadas.</p>
+  
   <p id="nota"></p>
 </section>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -84,9 +84,9 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
     vila:{glb:'vila.glb',orto:'tiles/vila',mb:27,sub:'Voo de 28/12/2026 por volta das 18h sobre a Vila da Pedra Branca, sem escala real ainda',
       facts:[['242 de 242','fotos encaixadas no modelo'],['≈ 641 mil','triângulos na malha'],['≈ 20 ha','área do ortomosaico']],
       nota:'O voo teve 256 fotos, das 18h06 às 18h16. Baixei 245; as 11 últimas mostram só pasto tremido e ficaram de fora, assim como duas fotos do chão e uma muito borrada. As 242 que sobraram encaixaram todas num modelo só. As fotos do fim do voo já estavam escurecendo e tremidas, então a borda oeste, de pasto, ficou com menos detalhe. Para a textura caber na memória da máquina, usei as fotos em 60% do tamanho.'},
-    tuti:{glb:'tuti.glb',orto:'tiles/tuti',mb:20,sub:'Voo de drone de 29/12/2026 sobre a casa do Tuti e a vala de erosão',
+    tuti:{glb:'tuti.glb',orto:'tiles/tuti',mb:20,sub:'Voo de drone de 29/12/2026 sobre a casa do Tuti',
       facts:[['147 de 147','fotos encaixadas no modelo'],['≈ 582 mil','triângulos na malha'],['≈ 6,3 ha','área do ortomosaico']],
-      nota:'Modelo feito com 147 fotos de drone tiradas em 29/12/2026, perto do meio-dia. A vala de erosão tem uns 210 m de comprimento, uns 5 m de profundidade na maior parte e chega a uns 8 m no trecho mais fundo. No ponto mais perto, a casa fica a uns 14 m do meio da vala, e o chão da casa fica de 6 a 8 m abaixo do fundo dela. O botão Vista de cima mostra o mapa visto de cima, com zoom.'},
+      nota:'Modelo feito com 147 fotos de drone tiradas em 29/12/2026, perto do meio-dia. Um dedo gira, dois dedos aproximam e um toque duplo leva o ponto tocado para o meio. O botão Vista de cima mostra o mapa visto de cima, com zoom.'},
     tudo:{glb:['tudo_j.glb','tudo_v.glb','tuti.glb'],orto:'tiles/tudo',mb:74,cruz:[417.0,232.7,-408.8],sub:'Lote, corredor, Vila da Pedra Branca e casa do Tuti num mapa só, sem escala real ainda',
       facts:[['4','voos juntos'],['≈ 1,9 milhão','triângulos na malha'],['≈ 35 ha','área do ortomosaico']],
       nota:'Juntei o modelo do lote com o corredor, a Vila e a casa do Tuti. Pelo GPS a Vila tinha ficado uns 5 m fora do lugar e 10 m mais alta, então alinhei comparando as vistas de cima e as alturas na parte em comum. O voo da casa do Tuti cobre a parte oeste da Vila com mais detalhe, então ali ele substitui a Vila. Entre os dois havia uma inclinação de uns 3 graus, que corrigi para eles se encontrarem sem degrau. No ortomosaico as emendas são suaves e as cores foram ajustadas para combinar. Onde os voos se sobrepõem ainda pode aparecer uma diferença pequena.'},
