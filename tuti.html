@@ -84,10 +84,10 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
     vila:{glb:'vila.glb',orto:'tiles/vila',mb:27,sub:'Voo de 28/12/2026 por volta das 18h sobre a Vila da Pedra Branca, sem escala real ainda',
       facts:[['242 de 242','fotos encaixadas no modelo'],['≈ 641 mil','triângulos na malha'],['≈ 20 ha','área do ortomosaico']],
       nota:'O voo teve 256 fotos, das 18h06 às 18h16. Baixei 245; as 11 últimas mostram só pasto tremido e ficaram de fora, assim como duas fotos do chão e uma muito borrada. As 242 que sobraram encaixaram todas num modelo só. As fotos do fim do voo já estavam escurecendo e tremidas, então a borda oeste, de pasto, ficou com menos detalhe. Para a textura caber na memória da máquina, usei as fotos em 60% do tamanho.'},
-    tuti:{glb:'tuti.glb',orto:'tiles/tuti',mb:20,sub:'Voo de drone de 29/12/2026 sobre a casa do Tuti',
+    tuti:{glb:'tuti.glb',orto:'tiles/tuti',mb:13,sub:'Voo de drone de 29/12/2026 sobre a casa do Tuti',
       facts:[['147 de 147','fotos encaixadas no modelo'],['≈ 582 mil','triângulos na malha'],['≈ 6,3 ha','área do ortomosaico']],
       nota:'Modelo feito com 147 fotos de drone tiradas em 29/12/2026, perto do meio-dia. Um dedo gira, dois dedos aproximam e um toque duplo leva o ponto tocado para o meio. O botão Vista de cima mostra o mapa visto de cima, com zoom.'},
-    tudo:{glb:['tudo_j.glb','tudo_v.glb','tuti.glb'],orto:'tiles/tudo',mb:74,cruz:[417.0,232.7,-408.8],sub:'Lote, corredor, Vila da Pedra Branca e casa do Tuti num mapa só, sem escala real ainda',
+    tudo:{glb:['tudo_j.glb','tudo_v.glb','tudo_t.glb'],orto:'tiles/tudo',mb:27,cruz:[417.0,232.7,-408.8],sub:'Lote, corredor, Vila da Pedra Branca e casa do Tuti num mapa só, sem escala real ainda',
       facts:[['4','voos juntos'],['≈ 1,9 milhão','triângulos na malha'],['≈ 35 ha','área do ortomosaico']],
       nota:'Juntei o modelo do lote com o corredor, a Vila e a casa do Tuti. Pelo GPS a Vila tinha ficado uns 5 m fora do lugar e 10 m mais alta, então alinhei comparando as vistas de cima e as alturas na parte em comum. O voo da casa do Tuti cobre a parte oeste da Vila com mais detalhe, então ali ele substitui a Vila. Entre os dois havia uma inclinação de uns 3 graus, que corrigi para eles se encontrarem sem degrau. No ortomosaico as emendas são suaves e as cores foram ajustadas para combinar. Onde os voos se sobrepõem ainda pode aparecer uma diferença pequena.'},
     cruzeiro:{glb:'cruzeiro.glb',orto:'tiles/corredor',mb:6,cruz:[0.3,37.3,1.3],perto:true,sub:'Recorte de uns 110 m em volta do cruzeiro, do voo em corredor de 27/12/2026, com textura mais nítida',
@@ -97,7 +97,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
   const $=i=>document.getElementById(i);
   const box=$('v3d'), vo=$('vorto'), b3=$('b3d'), bo=$('borto');
   const renderer=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   box.prepend(renderer.domElement);
   const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0e0e0e);
