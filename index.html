@@ -60,6 +60,7 @@ p{margin:0 0 10px;max-width:70ch}
   <button data-v="tuti" aria-pressed="false">Casa do Tuti</button>
   <button data-v="norte" aria-pressed="false">Mapeamento norte (incompleto)</button>
   <button data-v="tudo" aria-pressed="false">Tudo junto</button>
+  <button data-v="mega" aria-pressed="false">Mapa único</button>
   <button data-v="cruzeiro" aria-pressed="false">Cruzeiro de perto</button>
 </div>
 <main>
@@ -102,6 +103,9 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
     tudo:{glb:['tudo_j.glb','tudo_v.glb','tudo_t.glb','tudo_n.glb'],orto:'tiles/tudo',mb:34,cruz:[417.0,232.7,-408.8],sub:'Lote, corredor, Vila da Pedra Branca, casa do Tuti e mapeamento norte num mapa só, sem escala real ainda',
       facts:[['5','voos juntos'],['≈ 2 milhões','triângulos na malha'],['≈ 37,6 ha','área do ortomosaico']],
       nota:'Juntei o lote com o corredor, a Vila, a casa do Tuti e o mapeamento norte. Em cada pedaço de uns 4 m comparei a nitidez dos voos que passaram por ali e fiquei com o mais nítido: o mapeamento norte ficou com a parte de cima da Vila, o voo do Tuti com o lado oeste, a Vila com o centro e o sul, e o voo do lote e do corredor com o leste. As emendas têm cerca de 1 m e as cores foram ajustadas para combinar. Pelo GPS os voos tinham ficado alguns metros fora do lugar e em alturas diferentes, então alinhei comparando as vistas de cima e as alturas na parte em comum. No 3D, onde dois voos se encontram, ainda pode aparecer um degrau pequeno.'},
+    mega:{glb:'mega.glb',orto:'tiles/mega',mb:34,sub:'Todas as 664 fotos dos cinco voos processadas juntas num modelo só, sem escala real ainda',
+      facts:[['663 de 664','fotos encaixadas no modelo'],['≈ 2,9 milhões','triângulos na malha'],['≈ 35,6 ha','área do ortomosaico']],
+      nota:'Aqui todas as fotos foram alinhadas de uma vez, em vez de juntar voos processados separados. Por isso não há emendas nem degraus entre os voos, e os prédios nas divisas não aparecem duplicados. Em troca, a imagem é menos nítida que a do Tudo junto, porque para caber na memória as fotos foram reduzidas na hora de aplicar a textura. O trecho oeste, na área da casa do Tuti, saiu borrado ou vazio, e o fim do corredor ao norte ficou de fora.'},
     cruzeiro:{glb:'cruzeiro.glb',orto:'tiles/corredor',mb:6,cruz:[0.3,37.3,1.3],perto:true,sub:'Recorte de uns 110 m em volta do cruzeiro, do voo em corredor de 27/12/2026, com textura mais nítida',
       facts:[['≈ 1,2 ha','área do recorte'],['≈ 31 mil','triângulos na malha'],['≈ 5 cm','detalhe da textura']],
       nota:'Este recorte mostra só a ponta do corredor, com a textura em resolução bem maior que a do modelo inteiro. O cruzeiro em si é pequeno para a malha, então ele aparece como desenho no chão e não como uma cruz em pé. A vista de cima deste botão é a do corredor inteiro.'}
